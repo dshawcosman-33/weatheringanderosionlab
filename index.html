@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Weathering and Erosion Lab</title>
+<style>
+:root{--ink:#1f2a37;--muted:#5b6675;--line:#d8dee6;--bg:#f4f6f8;--card:#fff;--accent:#1f6fb2;--accent2:#e07b39;--good:#2f8f5b}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--bg);line-height:1.4}
+header{background:#1f3a52;color:#fff;padding:14px 18px}
+header h1{margin:0;font-size:1.35rem}
+header p{margin:4px 0 0;font-size:.95rem;opacity:.9}
+.wrap{max-width:1220px;margin:0 auto;padding:12px 14px 40px}
+.vocab{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px;margin:0 0 12px}
+.vocab div{background:var(--card);border:1px solid var(--line);border-left:5px solid var(--accent);border-radius:8px;padding:8px 10px;font-size:.92rem}
+.vocab div:nth-child(2){border-left-color:var(--accent2)}
+.vocab div:nth-child(3){border-left-color:var(--good)}
+.tabs{display:flex;gap:6px;margin-bottom:10px}
+.tabs button{flex:1;padding:12px 10px;font-size:1.05rem;font-weight:600;border:2px solid var(--line);background:#e9edf2;border-radius:10px;cursor:pointer;color:var(--ink)}
+.tabs button[aria-selected="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
+.panel{display:none}.panel.on{display:block}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:12px;align-items:start}
+@media(max-width:900px){.grid{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px}
+canvas{width:100%;height:auto;display:block;border-radius:8px;background:#cfe8f7;touch-action:manipulation}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 0}
+button.btn{padding:11px 16px;font-size:1rem;font-weight:600;border-radius:10px;border:2px solid var(--accent);background:var(--accent);color:#fff;cursor:pointer}
+button.btn.alt{background:#fff;color:var(--accent)}
+button.btn.warn{border-color:#b9473b;color:#b9473b;background:#fff}
+button.btn:active{transform:translateY(1px)}
+.ctl{margin:0 0 12px}
+.ctl label{display:flex;justify-content:space-between;font-weight:600;font-size:.95rem}
+.ctl .val{color:var(--accent);font-variant-numeric:tabular-nums}
+.ctl input[type=range]{width:100%;height:30px;accent-color:var(--accent)}
+.ctl .ends{display:flex;justify-content:space-between;font-size:.78rem;color:var(--muted);margin-top:-4px}
+.stat{display:flex;justify-content:space-between;font-size:.95rem;padding:3px 0;border-bottom:1px dashed var(--line)}
+.stat b{font-variant-numeric:tabular-nums}
+.bar{margin:8px 0}
+.bar .t{display:flex;justify-content:space-between;font-size:.88rem;font-weight:600}
+.bar .track{height:16px;background:#e6ebf1;border-radius:8px;overflow:hidden}
+.bar .fill{height:100%;width:0;border-radius:8px;transition:width .15s}
+.legend{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;font-size:.8rem}
+.legend span{display:inline-flex;align-items:center;gap:5px;background:#f0f3f6;border-radius:6px;padding:3px 7px}
+.legend i{width:14px;height:14px;border-radius:3px;display:inline-block;border:1px solid rgba(0,0,0,.2)}
+details{margin-top:12px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 14px}
+details summary{font-weight:700;cursor:pointer}
+details ul{margin:8px 0 2px;padding-left:20px}
+details li{margin:4px 0}
+.pad{display:grid;grid-template-columns:repeat(3,58px);gap:6px;justify-content:center;margin:6px 0}
+.pad button{height:48px;font-size:1rem;font-weight:700;border-radius:10px;border:2px solid var(--accent);background:#fff;color:var(--accent);cursor:pointer}
+.pad button:active{background:var(--accent);color:#fff}
+.pad .mid{display:flex;align-items:center;justify-content:center;font-size:.75rem;color:var(--muted);text-align:center}
+.chips{font-size:.9rem;background:#f0f3f6;border-radius:8px;padding:8px;min-height:38px}
+.note{font-size:.82rem;color:var(--muted);margin:4px 0 0}
+.small{font-size:.85rem}
+select{font-size:1rem;padding:6px;border-radius:8px;border:1px solid var(--line)}
+.chk{display:flex;align-items:center;gap:8px;font-weight:600;font-size:.95rem;margin:6px 0 12px}
+.chk input{width:22px;height:22px}
+</style>
+</head>
+<body>
+<header>
+  <h1>Weathering and Erosion Lab</h1>
+  <p>Change the settings, press Play, and watch landforms change over thousands of years. Time is sped up.</p>
+</header>
+<div class="wrap">
+  <div class="vocab">
+    <div><b>Weathering</b><br>Rock is broken into smaller pieces <u>in the same place</u>.</div>
+    <div><b>Erosion</b><br>Broken pieces are <u>carried away</u> by water, wind, or gravity.</div>
+    <div><b>Deposition</b><br>Carried pieces are <u>dropped</u> somewhere new.</div>
+  </div>
+
+  <div class="tabs" role="tablist">
+    <button role="tab" id="tab1" aria-selected="true">1. Canyon (side view)</button>
+    <button role="tab" id="tab2" aria-selected="false">2. River Route (map view)</button>
+  </div>
+
+  <!-- ============ TAB 1 ============ -->
+  <section class="panel on" id="p1">
+    <div class="grid">
+      <div class="card">
+        <canvas id="cv1" width="1000" height="520" aria-label="Side view of a canyon being carved by a river"></canvas>
+        <div class="legend" id="layerLegend"></div>
+        <div class="row">
+          <button class="btn" id="play1">▶ Play</button>
+          <button class="btn alt" id="reset1">↺ Reset</button>
+          <button class="btn alt" id="snap1">📌 Save this as comparison line</button>
+          <button class="btn warn" id="clearsnap1">Clear line</button>
+        </div>
+        <p class="note">White dashed line = where the land started. Orange dashed line = your saved comparison. Heights are exaggerated so the changes are easy to see.</p>
+      </div>
+      <div>
+        <div class="card">
+          <div class="ctl"><label>Water flow in the river <span class="val" id="v_flow1"></span></label><input type="range" id="flow1" min="0" max="100" value="50"><div class="ends"><span>Dry</span><span>Raging</span></div></div>
+          <div class="ctl"><label>Rainfall <span class="val" id="v_rain1"></span></label><input type="range" id="rain1" min="0" max="100" value="40"><div class="ends"><span>Desert</span><span>Rainy</span></div></div>
+          <div class="ctl"><label>Freeze and thaw cycles <span class="val" id="v_frost1"></span></label><input type="range" id="frost1" min="0" max="100" value="40"><div class="ends"><span>Always warm</span><span>Freezes every night</span></div></div>
+          <div class="ctl"><label>Wind <span class="val" id="v_wind1"></span></label><input type="range" id="wind1" min="0" max="100" value="30"><div class="ends"><span>Calm</span><span>Stormy</span></div></div>
+          <div class="ctl"><label>Rock hardness <span class="val" id="v_hard1"></span></label><input type="range" id="hard1" min="0" max="100" value="50"><div class="ends"><span>Soft</span><span>Hard</span></div></div>
+          <label class="chk"><input type="checkbox" id="layered1" checked> Layered rock (like the Grand Canyon)</label>
+          <div class="ctl"><label>Speed <span class="val" id="v_speed1"></span></label><input type="range" id="speed1" min="1" max="10" value="3"></div>
+        </div>
+        <div class="card" style="margin-top:12px">
+          <div class="stat"><span>Time passed</span><b id="t1">0 years</b></div>
+          <div class="stat"><span>Canyon depth</span><b id="d1">0 m</b></div>
+          <div class="stat"><span>Loose pieces on slopes</span><b id="loose1">0</b></div>
+          <div class="bar"><div class="t"><span>Weathering (rock broken down)</span><span id="wn1"></span></div><div class="track"><div class="fill" id="wb1" style="background:#e07b39"></div></div></div>
+          <div class="bar"><div class="t"><span>Erosion (pieces carried away)</span><span id="en1"></span></div><div class="track"><div class="fill" id="eb1" style="background:#1f6fb2"></div></div></div>
+        </div>
+      </div>
+    </div>
+    <details open>
+      <summary>Try this (predict first, then test)</summary>
+      <ul>
+        <li>Turn <b>rainfall, freeze-thaw, and wind</b> all the way down. Keep the river strong. What shape is the canyon? (Narrow and deep.)</li>
+        <li>Now turn the <b>river off</b> and turn weathering up. What happens to the land? Why is there no deep canyon?</li>
+        <li>Switch <b>layered rock</b> off. What happens to the steps and cliffs in the canyon walls?</li>
+        <li>Run once, press <b>Save comparison line</b>, then change one setting and run again. Which change made the biggest difference?</li>
+      </ul>
+    </details>
+  </section>
+
+  <!-- ============ TAB 2 ============ -->
+  <section class="panel" id="p2">
+    <div class="grid">
+      <div class="card">
+        <canvas id="cv2" width="700" height="700" aria-label="Map view of a river route"></canvas>
+        <div class="row">
+          <button class="btn" id="play2">▶ Play</button>
+          <button class="btn alt" id="reset2">↺ Reset time</button>
+        </div>
+        <p class="note">Tap the map to add a waypoint, or use the arrow pad. Gray dashed line = the river's starting path. Dark blue ovals = oxbow lakes (loops the river cut off).</p>
+      </div>
+      <div>
+        <div class="card">
+          <b>Build the river route</b>
+          <div class="ctl" style="margin-top:8px"><label>Start spot on the north edge <span class="val" id="v_sx"></span></label><input type="range" id="sx" min="10" max="90" value="50"><div class="ends"><span>West</span><span>East</span></div></div>
+          <div class="ctl"><label>Length of each arrow step <span class="val" id="v_seg"></span></label><input type="range" id="seg" min="8" max="30" value="18"></div>
+          <div class="pad" id="pad"></div>
+          <div class="chips" id="route"></div>
+          <div class="row">
+            <button class="btn alt" id="undo">Undo</button>
+            <button class="btn warn" id="clear">Clear</button>
+          </div>
+          <div class="row">
+            <button class="btn alt small" data-pre="mine">SE, S, SW, W, S</button>
+            <button class="btn alt small" data-pre="straight">Straight</button>
+            <button class="btn alt small" data-pre="zig">Zig-zag</button>
+          </div>
+        </div>
+        <div class="card" style="margin-top:12px">
+          <div class="ctl"><label>Water flow <span class="val" id="v_flow2"></span></label><input type="range" id="flow2" min="5" max="100" value="50"><div class="ends"><span>Trickle</span><span>Flood</span></div></div>
+          <div class="ctl"><label>Ground material <span class="val" id="v_soft2"></span></label><input type="range" id="soft2" min="0" max="100" value="50"><div class="ends"><span>Hard rock</span><span>Loose soil</span></div></div>
+          <div class="ctl"><label>Speed <span class="val" id="v_speed2"></span></label><input type="range" id="speed2" min="1" max="10" value="4"></div>
+          <label class="chk"><input type="checkbox" id="showstart" checked> Show starting path</label>
+          <div class="stat"><span>Time passed</span><b id="t2">0 years</b></div>
+          <div class="stat"><span>River length</span><b id="len2">0 km</b></div>
+          <div class="stat"><span>Windiness (1 = straight)</span><b id="sin2">1.00</b></div>
+          <div class="stat"><span>Oxbow lakes formed</span><b id="ox2">0</b></div>
+          <div class="bar"><div class="t"><span>Sediment carried to the river mouth</span><span id="sn2"></span></div><div class="track"><div class="fill" id="sb2" style="background:#b08a3e"></div></div></div>
+        </div>
+      </div>
+    </div>
+    <details open>
+      <summary>Try this (predict first, then test)</summary>
+      <ul>
+        <li>Make a <b>Straight</b> river. Does it change much? Now make a river with big curves. Where does the water speed up and slow down?</li>
+        <li>On a curve, the water hits the <b>outside bank</b> and wears it away (erosion). It drops sediment on the <b>inside bank</b> (deposition). Watch for it.</li>
+        <li>Raise the flow, then lower it. How does the river's shape change? How fast does sediment reach the mouth?</li>
+        <li>Switch the ground from hard rock to loose soil. Which one lets the river move more?</li>
+        <li>Find the <b>floodplain</b> (light tan). It is land the river used to cover.</li>
+      </ul>
+    </details>
+  </section>
+</div>
+
+<script>
+/* ===== shared ===== */
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+
+/* ===== Canyon (side view) ===== */
+const CAN={W:200,H:100,TOP:85,M_PER_UNIT:20};
+const CAN_LAYERS=[ // bottom, top, softness, color, name
+ [0,20,0.10,'#6e6a78','Granite (very hard)'],
+ [20,36,0.30,'#a9743f','Hard sandstone'],
+ [36,52,0.90,'#8d5b57','Shale (very soft)'],
+ [52,62,0.25,'#d38d5f','Limestone (hard)'],
+ [62,78,0.65,'#c1583a','Red sandstone (soft)'],
+ [78,100,0.18,'#e2d3a8','Caprock (hard)']
+];
+const K_CUT=0.07, K_W=0.12, K_BANK=0.35;
+function canSoftBase(e,layered){
+  if(!layered) return 0.45;
+  for(const L of CAN_LAYERS){ if(e>=L[0]&&e<L[1]) return L[2]; }
+  return 0.18;
+}
+function newCanyon(){
+  const W=CAN.W,c=W>>1,rock=new Float32Array(W),sed=new Float32Array(W);
+  for(let x=0;x<W;x++) rock[x]=CAN.TOP+0.5*Math.sin(x*0.35)+0.4*Math.sin(x*0.13+1);
+  for(let d=-5;d<=5;d++) rock[c+d]-=6*(1-Math.abs(d)/6);
+  return {rock,sed,start:Float32Array.from(rock),steps:0,weathered:0,eroded:0,WL:0,L:c,R:c,m:c,hasWater:false};
+}
+function stepCanyon(s,p){
+  const W=CAN.W,rock=s.rock,sed=s.sed;
+  const hm=1.7-1.5*p.hard/100;
+  const soft=e=>canSoftBase(e,p.layered)*hm;
+  const rain=p.rain/100,frost=p.frost/100,wind=p.wind/100;
+  const flow=(p.flow/100)*(0.7+rain*0.6);
+  const surf=new Float32Array(W);
+  let mx=-1e9,mn=1e9;
+  for(let x=0;x<W;x++){surf[x]=rock[x]+sed[x]; if(surf[x]>mx)mx=surf[x]; if(surf[x]<mn)mn=surf[x];}
+  // river
+  let m=W>>1,best=1e9;
+  for(let x=(W>>1)-30;x<=(W>>1)+30;x++) if(surf[x]<best){best=surf[x];m=x;}
+  s.hasWater=flow>0.02;
+  if(s.hasWater){
+    const depth=0.4+flow*2.6, WL=surf[m]+depth;
+    let L=m,R=m;
+    while(L>1&&surf[L-1]<WL)L--;
+    while(R<W-2&&surf[R+1]<WL)R++;
+    s.WL=WL;s.L=L;s.R=R;s.m=m;
+    for(let x=L;x<=R;x++){
+      const d=WL-surf[x];
+      const take=Math.min(sed[x],flow*0.3*(0.3+d/depth));
+      sed[x]-=take; s.eroded+=take;
+      if(sed[x]<0.3){
+        const k=(x===m)?1:0.55;
+        const cut=Math.min(rock[x],flow*K_CUT*soft(rock[x])*k);
+        rock[x]-=cut; s.eroded+=cut;
+      }
+    }
+    for(const x of [L-1,R+1]){
+      if(x<1||x>W-2) continue;
+      const cut=flow*K_CUT*K_BANK*soft(rock[x]);
+      rock[x]-=cut; sed[x]+=cut; s.weathered+=cut;
+    }
+  } else { s.WL=0; s.L=m; s.R=m; s.m=m; }
+  // weathering
+  for(let x=1;x<W-1;x++){
+    const sl=Math.max(Math.abs(surf[x]-surf[x-1]),Math.abs(surf[x]-surf[x+1]));
+    const t=Math.min(sl,3)/3;
+    const expo=0.02+0.98*Math.pow(t,1.5);
+    const cover=1/(1+sed[x]*1.2);
+    const rate=K_W*(0.05+rain*0.35+frost*0.9)*soft(rock[x])*expo*cover;
+    const w=Math.min(rate,rock[x]);
+    rock[x]-=w; sed[x]+=w; s.weathered+=w;
+  }
+  // wind
+  if(wind>0){
+    const span=Math.max(1,mx-mn);
+    for(let x=1;x<W-1;x++){
+      const ex=Math.pow(Math.max(0,(rock[x]+sed[x]-mn)/span),2);
+      const take=Math.min(sed[x],wind*0.02*ex);
+      sed[x]-=take; s.eroded+=take;
+      const a=Math.min(rock[x],wind*0.0025*soft(rock[x])*ex);
+      rock[x]-=a; sed[x]+=a; s.weathered+=a;
+    }
+  }
+  // mass movement
+  const repose=1.3-rain*0.6;
+  const ds=new Float32Array(W);
+  for(let x=1;x<W-1;x++){
+    if(sed[x]<=0.0005) continue;
+    const here=rock[x]+sed[x];
+    for(const n of [x-1,x+1]){
+      const diff=here-(rock[n]+sed[n]);
+      if(diff>repose){
+        const mv=Math.min(sed[x]*0.5,(diff-repose)*0.25);
+        ds[x]-=mv; ds[n]+=mv;
+      }
+    }
+  }
+  for(let x=0;x<W;x++) sed[x]=Math.max(0,sed[x]+ds[x]);
+  s.steps++;
+}
+function canyonDepth(s){ let mn=1e9; for(let x=0;x<CAN.W;x++){const v=s.rock[x]+s.sed[x]; if(v<mn)mn=v;} return Math.max(0,CAN.TOP-mn); }
+function canyonWidth(s){ // columns lower than 90% of the way up from the bed to the start level
+  let mn=1e9; for(let x=0;x<CAN.W;x++){const v=s.rock[x]+s.sed[x]; if(v<mn)mn=v;}
+  const lim=mn+(CAN.TOP-mn)*0.9; let c=0; for(let x=0;x<CAN.W;x++) if(s.rock[x]+s.sed[x]<lim) c++; return c;
+}
+
+/* ===== River (map view) ===== */
+const RV={SIZE:100,KM_PER_UNIT:0.5,YEARS_PER_STEP:10};
+const K_MIG=0.075, K_SMOOTH=0.05, MAXD=0.04, K_SED=0.9;
+function buildPath(wps){
+  let pts=[];
+  for(let i=0;i<wps.length-1;i++){
+    const a=wps[i],b=wps[i+1],d=Math.hypot(b.x-a.x,b.y-a.y),k=Math.max(1,Math.round(d/2));
+    for(let j=0;j<k;j++) pts.push({x:a.x+(b.x-a.x)*j/k,y:a.y+(b.y-a.y)*j/k});
+  }
+  pts.push({x:wps[wps.length-1].x,y:wps[wps.length-1].y});
+  for(let it=0;it<5;it++){
+    const q=pts.map(p=>({x:p.x,y:p.y}));
+    for(let i=1;i<pts.length-1;i++){
+      pts[i].x=0.25*q[i-1].x+0.5*q[i].x+0.25*q[i+1].x;
+      pts[i].y=0.25*q[i-1].y+0.5*q[i].y+0.25*q[i+1].y;
+    }
+  }
+  return pts;
+}
+function pathLength(pts){let l=0;for(let i=1;i<pts.length;i++)l+=Math.hypot(pts[i].x-pts[i-1].x,pts[i].y-pts[i-1].y);return l;}
+function newRiver(wps,seed){
+  const rng=mulberry32(seed||7);
+  const pts=buildPath(wps);
+  for(let i=1;i<pts.length-1;i++){pts[i].x+=(rng()-0.5)*0.2;pts[i].y+=(rng()-0.5)*0.2;}
+  return {pts,start:pts.map(p=>({x:p.x,y:p.y})),steps:0,sed:0,oxbows:[],newOx:0};
+}
+function remesh(s){
+  const pts=s.pts,out=[pts[0]];
+  for(let i=1;i<pts.length;i++){
+    const a=out[out.length-1],b=pts[i],d=Math.hypot(b.x-a.x,b.y-a.y);
+    if(d>3.2){const k=Math.floor(d/2.4);for(let j=1;j<=k;j++)out.push({x:a.x+(b.x-a.x)*j/(k+1),y:a.y+(b.y-a.y)*j/(k+1)});}
+    out.push(b);
+  }
+  const res=[out[0]];
+  for(let i=1;i<out.length;i++){
+    const a=res[res.length-1],b=out[i];
+    if(i<out.length-1&&Math.hypot(b.x-a.x,b.y-a.y)<1.1) continue;
+    res.push(b);
+  }
+  s.pts=res;
+}
+function cutoffs(s){
+  const pts=s.pts,n=pts.length;
+  for(let i=0;i<n-10;i++){
+    for(let j=i+10;j<n;j++){
+      if(Math.hypot(pts[i].x-pts[j].x,pts[i].y-pts[j].y)<1.6){
+        s.oxbows.push(pts.slice(i,j+1).map(p=>({x:p.x,y:p.y})));
+        s.pts.splice(i+1,j-i-1);
+        s.newOx++;
+        return true;
+      }
+    }
+  }
+  return false;
+}
+function stepRiver(s,p){
+  const flow=p.flow/100, softf=0.15+0.85*p.soft/100;
+  const M=K_MIG*flow*softf;
+  const pts=s.pts,n=pts.length;
+  const K=3;
+  // curvature (turning) measured over a window, then averaged, so tiny wiggles do not grow
+  const turn=new Array(n).fill(0), tan=new Array(n);
+  for(let i=1;i<n-1;i++){
+    const i0=Math.max(0,i-K),i1=Math.min(n-1,i+K);
+    const a={x:pts[i].x-pts[i0].x,y:pts[i].y-pts[i0].y},b={x:pts[i1].x-pts[i].x,y:pts[i1].y-pts[i].y};
+    const la=Math.hypot(a.x,a.y),lb=Math.hypot(b.x,b.y);
+    const tx=pts[i1].x-pts[i0].x,ty=pts[i1].y-pts[i0].y,tl=Math.hypot(tx,ty)||1;
+    tan[i]={x:tx/tl,y:ty/tl};
+    if(la>1e-6&&lb>1e-6) turn[i]=(a.x*b.y-a.y*b.x)/(la*lb);
+  }
+  const tr=new Array(n).fill(0);
+  for(let i=1;i<n-1;i++){let sum=0,c=0;for(let j=Math.max(1,i-3);j<=Math.min(n-2,i+3);j++){sum+=turn[j];c++;}tr[i]=sum/c;}
+  const nx=new Array(n);
+  nx[0]={x:pts[0].x,y:pts[0].y}; nx[n-1]={x:pts[n-1].x,y:pts[n-1].y};
+  let moved=0;
+  for(let i=1;i<n-1;i++){
+    let x=pts[i].x,y=pts[i].y;
+    const sg=tr[i]>0?1:-1, mag=Math.min(MAXD,M*Math.abs(tr[i]));
+    x+=sg*tan[i].y*mag; y+=sg*(-tan[i].x)*mag; moved+=mag;
+    x+=K_SMOOTH*(0.5*(pts[i-1].x+pts[i+1].x)-pts[i].x);
+    y+=K_SMOOTH*(0.5*(pts[i-1].y+pts[i+1].y)-pts[i].y);
+    nx[i]={x:Math.min(98.5,Math.max(1.5,x)),y:Math.min(98.5,Math.max(1.5,y))};
+  }
+  s.pts=nx;
+  s.sed+=moved*K_SED*(0.3+flow)+flow*softf*0.0035*n;
+  s.steps++;
+  if(s.steps%4===0) remesh(s);
+  if(s.steps%8===0) cutoffs(s);
+}
+function riverStats(s){
+  const len=pathLength(s.pts),pts=s.pts,str=Math.hypot(pts[0].x-pts[pts.length-1].x,pts[0].y-pts[pts.length-1].y)||1;
+  return {len,straight:str,sin:len/str};
+}
+
+
+/* ===================== UI helpers ===================== */
+const $=id=>document.getElementById(id);
+function bind(id,out,fmt){const el=$(id),o=$(out);const f=()=>{o.textContent=fmt?fmt(+el.value):el.value};el.addEventListener('input',f);f();return el;}
+function fmtYears(y){return y>=1e6?(y/1e6).toFixed(1)+" million years":Math.round(y).toLocaleString()+" years";}
+function pctLabel(v){return v+"%";}
+
+/* tabs */
+const tabs=[$('tab1'),$('tab2')],panels=[$('p1'),$('p2')];
+tabs.forEach((t,i)=>t.addEventListener('click',()=>{
+  tabs.forEach((x,j)=>{x.setAttribute('aria-selected',i===j);panels[j].classList.toggle('on',i===j);});
+  running1=false;running2=false;$('play1').textContent='▶ Play';$('play2').textContent='▶ Play';
+  try{history.replaceState(null,'','#'+(i?'river':'canyon'));}catch(e){}
+}));
+
+/* ===================== TAB 1 ===================== */
+const cv1=$('cv1'),c1=cv1.getContext('2d');
+['flow1','rain1','frost1','wind1','hard1'].forEach(id=>bind(id,'v_'+id,v=>v+"%"));
+bind('speed1','v_speed1',v=>v+"x");
+let canyon=newCanyon(),running1=false,last1=0,acc1=0,ghost=null;
+const speed1=()=>25*$('speed1').value*(1+$('speed1').value/4);
+const params1=()=>({flow:+$('flow1').value,rain:+$('rain1').value,frost:+$('frost1').value,wind:+$('wind1').value,hard:+$('hard1').value,layered:$('layered1').checked});
+$('layerLegend').innerHTML=CAN_LAYERS.slice().reverse().map(l=>`<span><i style="background:${l[3]}"></i>${l[4]}</span>`).join('')+'<span><i style="background:#d9c38a"></i>Loose pieces</span><span><i style="background:#3b87cf"></i>Water</span>';
+function drawCanyon(){
+  const w=cv1.width,h=cv1.height,sx=w/CAN.W,sy=h/CAN.H,Y=e=>h-e*sy;
+  const g=c1.createLinearGradient(0,0,0,h);g.addColorStop(0,'#bfe3f7');g.addColorStop(1,'#eaf6fc');c1.fillStyle=g;c1.fillRect(0,0,w,h);
+  const lay=$('layered1').checked;
+  for(let x=0;x<CAN.W;x++){
+    const x0=x*sx,cw=sx+0.6,top=canyon.rock[x];
+    if(lay){for(const L of CAN_LAYERS){const t=Math.min(L[1],top);if(t>L[0]){c1.fillStyle=L[3];c1.fillRect(x0,Y(t),cw,(t-L[0])*sy+0.6);}}}
+    else{c1.fillStyle='#b98a5e';c1.fillRect(x0,Y(top),cw,top*sy);}
+    const sd=canyon.sed[x];
+    if(sd>0.03){c1.fillStyle='#d9c38a';c1.fillRect(x0,Y(top+sd),cw,sd*sy+0.6);}
+  }
+  if(canyon.hasWater){
+    c1.fillStyle='rgba(50,130,210,.88)';
+    for(let x=canyon.L;x<=canyon.R;x++){const sf=canyon.rock[x]+canyon.sed[x];if(canyon.WL>sf){c1.fillRect(x*sx,Y(canyon.WL),sx+0.6,(canyon.WL-sf)*sy);}}
+  }
+  function line(arr,col){c1.strokeStyle=col;c1.lineWidth=3;c1.setLineDash([9,7]);c1.beginPath();for(let x=0;x<CAN.W;x++){const X=x*sx+sx/2,Yy=Y(arr[x]);x?c1.lineTo(X,Yy):c1.moveTo(X,Yy);}c1.stroke();c1.setLineDash([]);}
+  line(canyon.start,'rgba(255,255,255,.95)');
+  if(ghost) line(ghost,'#ff8a1f');
+  // depth ruler
+  c1.fillStyle='rgba(0,0,0,.55)';c1.font='bold 20px system-ui';
+  c1.fillText('Start level',10,Y(CAN.TOP)-8);
+  const d=canyonDepth(canyon)*CAN.M_PER_UNIT;
+  $('t1').textContent=fmtYears(canyon.steps*1000);
+  $('d1').textContent=Math.round(d).toLocaleString()+" m";
+  const loose=Math.max(0,canyon.weathered-canyon.eroded);
+  $('loose1').textContent=Math.round(loose);
+  const cap=Math.max(400,canyon.weathered,canyon.eroded);
+  $('wb1').style.width=(canyon.weathered/cap*100)+'%';$('eb1').style.width=(canyon.eroded/cap*100)+'%';
+  $('wn1').textContent=Math.round(canyon.weathered);$('en1').textContent=Math.round(canyon.eroded);
+}
+function loop1(t){
+  if(running1){
+    const dt=Math.min(0.1,(t-last1)/1000);acc1+=dt*speed1();
+    const n=Math.floor(acc1);acc1-=n;const p=params1();
+    for(let i=0;i<n;i++)stepCanyon(canyon,p);
+  }
+  last1=t;
+  if(panels[0].classList.contains('on'))drawCanyon();
+  requestAnimationFrame(loop1);
+}
+$('play1').onclick=()=>{running1=!running1;$('play1').textContent=running1?'❚❚ Pause':'▶ Play';};
+$('reset1').onclick=()=>{canyon=newCanyon();running1=false;$('play1').textContent='▶ Play';drawCanyon();};
+$('snap1').onclick=()=>{ghost=Float32Array.from(canyon.rock.map((r,i)=>r+canyon.sed[i]));};
+$('clearsnap1').onclick=()=>{ghost=null;};
+$('layered1').addEventListener('change',drawCanyon);
+
+/* ===================== TAB 2 ===================== */
+const cv2=$('cv2'),c2=cv2.getContext('2d');
+const PX=cv2.width/100;
+bind('flow2','v_flow2',v=>v+"%");bind('soft2','v_soft2',v=>v<34?"Hard rock":v<67?"Mixed":"Loose soil");bind('speed2','v_speed2',v=>v+"x");
+bind('sx','v_sx',v=>v+"%");bind('seg','v_seg',v=>v);
+const DIRS={NW:[-.707,-.707],N:[0,-1],NE:[.707,-.707],W:[-1,0],E:[1,0],SW:[-.707,.707],S:[0,1],SE:[.707,.707]};
+const padOrder=['NW','N','NE','W',null,'E','SW','S','SE'];
+$('pad').innerHTML=padOrder.map(d=>d?`<button data-d="${d}" aria-label="Go ${d}">${({N:'↑ N',S:'↓ S',E:'→ E',W:'← W',NE:'↗ NE',NW:'↖ NW',SE:'↘ SE',SW:'↙ SW'})[d]}</button>`:'<div class="mid">Add a<br>step</div>').join('');
+let wps=[],labels=[],river=null,running2=false,last2=0,acc2=0;
+const fp=document.createElement('canvas');fp.width=cv2.width;fp.height=cv2.height;const fpx=fp.getContext('2d');
+const base=document.createElement('canvas');base.width=cv2.width;base.height=cv2.height;
+const speed2=()=>20*$('speed2').value*(1+$('speed2').value/3);
+const params2=()=>({flow:+$('flow2').value,soft:+$('soft2').value});
+const rw=()=>(0.8+(+$('flow2').value/100)*2.4); // river width in map units
+
+function makeBase(){
+  const b=base.getContext('2d'),N=140,img=b.createImageData(N,N);
+  for(let j=0;j<N;j++)for(let i=0;i<N;i++){
+    const x=i/N,y=j/N;
+    const n=0.5+0.22*Math.sin(x*9+1.3)*Math.cos(y*7)+0.14*Math.sin(x*21+y*13)+0.09*Math.sin(x*37-y*29+2);
+    const e=Math.min(1,Math.max(0,(1-y)*0.55+n*0.45));
+    // low = green, high = tan/brown
+    const lo=[143,191,106],mid=[196,196,130],hi=[170,140,104];
+    let c;if(e<0.5){const k=e/0.5;c=lo.map((v,q)=>v+(mid[q]-v)*k);}else{const k=(e-0.5)/0.5;c=mid.map((v,q)=>v+(hi[q]-v)*k);}
+    const o=(j*N+i)*4;img.data[o]=c[0];img.data[o+1]=c[1];img.data[o+2]=c[2];img.data[o+3]=255;
+  }
+  const t=document.createElement('canvas');t.width=N;t.height=N;t.getContext('2d').putImageData(img,0,0);
+  b.imageSmoothingEnabled=true;b.drawImage(t,0,0,base.width,base.height);
+}
+function strokePts(ctx,pts,width,col){
+  ctx.strokeStyle=col;ctx.lineWidth=width*PX;ctx.lineCap='round';ctx.lineJoin='round';
+  ctx.beginPath();pts.forEach((p,i)=>i?ctx.lineTo(p.x*PX,p.y*PX):ctx.moveTo(p.x*PX,p.y*PX));ctx.stroke();
+}
+function stampFP(){strokePts(fpx,river.pts,rw()*3.2,'#dcc88f');}
+function rebuild(){
+  if(wps.length<1){river=null;return;}
+  const route=[{x:+$('sx').value,y:2},...wps];
+  if(route.length<2){river=null;}
+  else{river=newRiver(route,7);}
+  fpx.clearRect(0,0,fp.width,fp.height);
+  if(river)stampFP();
+  acc2=0;
+  renderRouteText();
+}
+function renderRouteText(){
+  $('route').innerHTML=wps.length?('<b>Start</b> → '+labels.map((l,i)=>`<b>${i+1}</b>: ${l}`).join(' → ')):'Tap the map or press an arrow to add your first waypoint.';
+}
+function addWp(x,y,label){
+  x=Math.min(97,Math.max(3,x));y=Math.min(97,Math.max(3,y));
+  const l=wps.length?wps[wps.length-1]:{x:+$('sx').value,y:2};
+  if(Math.hypot(x-l.x,y-l.y)<2)return;
+  wps.push({x,y});labels.push(label);rebuild();
+}
+let label='';
+function addWpL(x,y,lab){label=lab;addWp(x,y,lab);}
+$('pad').addEventListener('click',e=>{
+  const d=e.target.closest('button');if(!d)return;
+  const v=DIRS[d.dataset.d],L=+$('seg').value,l=wps.length?wps[wps.length-1]:{x:+$('sx').value,y:2};
+  addWpL(l.x+v[0]*L,l.y+v[1]*L,d.dataset.d);
+});
+cv2.addEventListener('click',e=>{
+  const r=cv2.getBoundingClientRect();
+  addWpL((e.clientX-r.left)/r.width*100,(e.clientY-r.top)/r.height*100,'tap');
+});
+$('undo').onclick=()=>{wps.pop();labels.pop();rebuild();};
+$('clear').onclick=()=>{wps=[];labels=[];rebuild();};
+$('sx').addEventListener('input',()=>{if(wps.length)rebuild();});
+function preset(name){
+  const L=+$('seg').value;wps=[];labels=[];
+  const seq={mine:['SE','S','SW','W','S'],zig:['SE','SW','SE','SW','S']}[name];
+  if(name==='straight'){wps.push({x:+$('sx').value,y:95});labels.push('S');}
+  else{let l={x:+$('sx').value,y:2};for(const d of seq){const v=DIRS[d];l={x:Math.min(97,Math.max(3,l.x+v[0]*L)),y:Math.min(97,Math.max(3,l.y+v[1]*L))};wps.push(l);labels.push(d);}}
+  rebuild();
+}
+document.querySelectorAll('[data-pre]').forEach(b=>b.onclick=()=>preset(b.dataset.pre));
+$('reset2').onclick=()=>{rebuild();running2=false;$('play2').textContent='▶ Play';};
+$('play2').onclick=()=>{if(!river)return;running2=!running2;$('play2').textContent=running2?'❚❚ Pause':'▶ Play';};
+
+function drawRiver(){
+  const w=cv2.width,h=cv2.height;
+  c2.drawImage(base,0,0);
+  c2.drawImage(fp,0,0);
+  // oxbows
+  if(river)for(const ox of river.oxbows){strokePts(c2,ox,Math.max(0.7,rw()*0.8),'#3f6fa0');}
+  if(river){
+    if($('showstart').checked){c2.setLineDash([10,8]);strokePts(c2,river.start,0.35,'rgba(60,60,60,.7)');c2.setLineDash([]);}
+    // delta
+    const pts=river.pts,e=pts[pts.length-1],q=pts[Math.max(0,pts.length-4)];
+    const ang=Math.atan2(e.y-q.y,e.x-q.x),rD=1.2+Math.sqrt(river.sed)*0.14;
+    c2.fillStyle='rgba(205,175,105,.95)';c2.beginPath();c2.moveTo(e.x*PX,e.y*PX);c2.arc(e.x*PX,e.y*PX,rD*PX,ang-1.1,ang+1.1);c2.closePath();c2.fill();
+    c2.strokeStyle='rgba(120,90,40,.5)';c2.lineWidth=2;c2.stroke();
+    // river
+    strokePts(c2,pts,rw()*1.0,'#2f86d6');
+    strokePts(c2,pts,rw()*0.45,'#5fa8ea');
+    // markers
+    c2.font='bold 22px system-ui';c2.textAlign='center';
+    const s0=pts[0];c2.fillStyle='#2f8f5b';c2.beginPath();c2.arc(s0.x*PX,s0.y*PX+0,9,0,7);c2.fill();
+    c2.fillStyle='#143';c2.fillText('Source',s0.x*PX,s0.y*PX+32);
+    c2.fillStyle='#8a5a12';c2.fillText('Mouth',e.x*PX,Math.min(h-8,e.y*PX+rD*PX+26));
+    wps.forEach((p,i)=>{c2.fillStyle='#fff';c2.strokeStyle='#1f3a52';c2.lineWidth=3;c2.beginPath();c2.arc(p.x*PX,p.y*PX,13,0,7);c2.fill();c2.stroke();c2.fillStyle='#1f3a52';c2.font='bold 16px system-ui';c2.fillText(i+1,p.x*PX,p.y*PX+6);});
+    const st=riverStats(river);
+    $('t2').textContent=fmtYears(river.steps*RV.YEARS_PER_STEP);
+    $('len2').textContent=(st.len*RV.KM_PER_UNIT).toFixed(1)+" km";
+    $('sin2').textContent=st.sin.toFixed(2);
+    $('ox2').textContent=river.oxbows.length;
+    const cap=Math.max(2000,river.sed);$('sb2').style.width=(river.sed/cap*100)+'%';$('sn2').textContent=Math.round(river.sed);
+  }
+  // compass
+  c2.fillStyle='rgba(31,58,82,.85)';c2.font='bold 24px system-ui';c2.textAlign='left';c2.fillText('N ↑',14,30);
+  if(!river){c2.fillStyle='rgba(31,58,82,.9)';c2.font='bold 28px system-ui';c2.textAlign='center';c2.fillText('Build a route: tap the map or press the arrows',w/2,h/2);}
+}
+function loop2(t){
+  if(running2&&river){
+    const dt=Math.min(0.1,(t-last2)/1000);acc2+=dt*speed2();
+    const n=Math.floor(acc2);acc2-=n;const p=params2();
+    for(let i=0;i<n;i++){stepRiver(river,p);if(river.steps%3===0)stampFP();}
+  }
+  last2=t;
+  if(panels[1].classList.contains('on'))drawRiver();
+  requestAnimationFrame(loop2);
+}
+makeBase();preset('mine');
+if(location.hash==='#river')tabs[1].click();
+requestAnimationFrame(t=>{last1=last2=t;loop1(t);loop2(t);});
+</script>
+</body>
+</html>
